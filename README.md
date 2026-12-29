@@ -2,7 +2,15 @@
 
 [**Browse channels**](https://tmt-nexus.github.io/) · [Create a MyTube channel](https://github.com/FIRECATCHER404/MyTube#readme)
 
-Nexus lists public, opted-in MyTube channels. Click **Visit channel** to watch the creator site in Nexus. Select the website address to open it directly. Each channel has its own GitHub repository. No uploads or viewer accounts are stored here.
+Nexus lists public, opted-in MyTube channels. Click **Visit channel** to watch the creator site in Nexus. Select the website address to open it directly. Each channel has its own GitHub repository.
+
+## Popular channels
+
+[Popular channels](https://tmt-nexus.github.io/?view=popular) shows the top three channels by the combined number of likes on public videos and Shorts. Click **Like** on a video to vote and click again to undo. Each anonymous browser session can like a video once. Ties share a rank, with repository name deciding which tied channels fit in the three places.
+
+Nexus checks live GitHub releases against the public counters. Hidden, deleted, scheduled and draft videos, posts and playlists are excluded. Multipart uploads count once. Refresh to see new totals. GitHub API limits can temporarily prevent verification.
+
+Only counts are public. Firebase Authentication creates anonymous sessions for votes. The database keeps private receipts for undoing a vote across the channel and Nexus. Watch history and drafts stay on the device. Opening a different browser or clearing its data may give you a new identity. Older browser-only likes are not uploaded in bulk. Update your channel from the [MyTube template](https://github.com/FIRECATCHER404/MyTube#upgrade-an-existing-channel) to count direct visits.
 
 ## Your library
 
@@ -19,3 +27,7 @@ The **Refresh The MyTube Nexus** workflow searches public repositories with the 
 Serve this directory with `python -m http.server 8000`. Run `python tests/nexus_smoke.py` with Playwright and Chrome for isolated browser checks. The site uses GitHub Pages on the main branch. The workflow writes the repository list only when it changes.
 
 Run `python tests/library_smoke.py ../MyTube` with a local MyTube checkout, Chrome, Playwright and FFmpeg to test two independent channels.
+
+Run `python tests/popular_smoke.py` for a directory with more than 24 test channels. To exercise the database rules, run `firebase emulators:start --project demo-mytube --only auth,database` in this directory. Then run `python tests/likes_rules.py` and `python tests/library_smoke.py ../MyTube --likes`. These tests use local emulators.
+
+The shared backend uses the `tmt-nexus-likes` Firebase project. The web key in `likes.js` is a client identifier. Authentication and `database.rules.json` enforce each atomic counter and receipt change. Keep the copy of `likes.js` in the MyTube template's `assets` folder in sync. Creators do not need to deploy their own database.

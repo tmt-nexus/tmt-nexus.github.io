@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "counts": {
+      ".read": true,
+      "$channel": {
+        "$video": {
+          ".write": "auth != null && newData.exists() && $channel.matches(/^[a-z0-9-]{1,39}![a-z0-9_~-]{1,100}$/) && $video.matches(/^(short|video):[a-z0-9_-]{1,100}$/)",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && ((newData.val() === (data.exists() ? data.val() : 0) + 1 && !root.child('ledger/'+$channel+'/'+$video+'/by/'+auth.uid).exists() && newData.parent().parent().parent().child('ledger/'+$channel+'/'+$video+'/by/'+auth.uid).exists()) || (data.exists() && newData.val() === data.val() - 1 && root.child('ledger/'+$channel+'/'+$video+'/by/'+newData.parent().parent().parent().child('ledger/'+$channel+'/'+$video+'/last/uid').val()).exists() && !newData.parent().parent().parent().child('ledger/'+$channel+'/'+$video+'/by/'+newData.parent().parent().parent().child('ledger/'+$channel+'/'+$video+'/last/uid').val()).exists()))"
+        }
+      }
+    },
+    "ledger": {
+      "$channel": {
+        "$video": {
+          ".validate": "newData.hasChild('last') && newData.child('last/uid').isString() && newData.child('last/uid').val().matches(/^[a-zA-Z0-9_-]{1,128}$/) && newData.child('last/key').isString() && newData.child('last/key').val().matches(/^[a-f0-9]{32}$/) && newData.parent().parent().parent().child('counts/'+$channel+'/'+$video).val() !== root.child('counts/'+$channel+'/'+$video).val()",
+          "last": {
+            ".write": "auth != null && newData.exists()",
+            "$field": { ".validate": "$field === 'uid' || $field === 'key'" }
+          },
+          "by": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && newData.parent().parent().child('last/uid').val() === $uid && ((!data.exists() && auth.uid === $uid && newData.val() === newData.parent().parent().child('last/key').val()) || (data.exists() && !newData.exists() && data.val() === newData.parent().parent().child('last/key').val()))"
+            }
+          }
+        }
+      }
+    }
+  }
+}

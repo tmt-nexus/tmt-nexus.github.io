@@ -14,6 +14,7 @@ import build_site
 from mytube_config import make_profile
 
 NEXUS = "https://tmt-nexus.github.io/"
+emulate = "--likes" in sys.argv
 profiles = {
     "alex":make_profile("alex","films","Alex",site="https://alex.example/tv/",listed=True),
     "jo":make_profile("jo","films","Jo",listed=True,accent="#15b853"),
@@ -31,7 +32,13 @@ def feed(key):
 def serve(route):
     raw = route.request.url
     url = urlsplit(raw)
-    if url.hostname=="tmt-nexus.github.io":
+    if emulate and url.hostname=="identitytoolkit.googleapis.com":
+        response=route.fetch(url="http://127.0.0.1:9098/identitytoolkit.googleapis.com"+url.path+"?key=demo")
+        route.fulfill(response=response)
+    elif emulate and url.hostname=="tmt-nexus-likes-default-rtdb.firebaseio.com":
+        response=route.fetch(url="http://127.0.0.1:9097"+url.path+"?ns=demo-mytube-default-rtdb&"+url.query)
+        route.fulfill(response=response)
+    elif url.hostname=="tmt-nexus.github.io":
         file = ROOT/url.path.lstrip("/")
         route.fulfill(path=file/"index.html" if file.is_dir() else file)
     elif raw.endswith("/channels.json"):
@@ -62,6 +69,8 @@ def play_and_like(scope):
     video.evaluate("v=>v.pause()")
     scope.locator("[data-like=clip]").click()
     expect(scope.locator("[data-like=clip]")).to_have_attribute("aria-pressed","true")
+    if emulate:
+        expect(scope.locator("[data-votes]")).to_have_text("1")
 
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -107,6 +116,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
     page.locator(".caption button").first.tap()
     expect(page.locator(".watch")).to_have_count(1)
+    if emulate:
+        page.wait_for_function("""async () => {
+          const totals = await videoLikes.totals();
+          return totals['jo!films']['video:clip']===0 && totals['alex!films']['video:clip']===1;
+        }""",polling=250)
     page.locator("#history").click()
     expect(page.locator(".watch")).to_have_count(2)
     page.locator(".watch").first.click()
@@ -119,6 +133,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     expect(page.locator("#empty")).to_be_visible()
     page.locator("#liked").click()
     expect(page.locator(".watch")).to_have_count(1)
+    if emulate:
+        page.locator(".caption button").click()
+        page.wait_for_function("async()=> (await videoLikes.totals())['alex!films']['video:clip']===0",polling=250)
+        page.wait_for_function("""() => !Object.keys(localStorage).some(k=>
+            k.startsWith('mytube:vote:1:') && JSON.parse(localStorage.getItem(k)).dirty)""")
+        print("Passed independent public counters and removing both direct and framed votes from the library.")
     assert not errors,errors
     print("Passed direct import, cross-site playback, two channels with one video ID, filtering, persistence, unlike and history clearing.")
+    ctx.unroute_all(behavior="wait")
     browser.close()

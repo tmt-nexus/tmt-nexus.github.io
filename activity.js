@@ -27,7 +27,7 @@ const viewerLibrary = (() => {
         typeof profile.title!=="string" || profile.title.length>70 ||
         site.protocol!=="https:" || site.origin===location.origin || site.username || site.password ||
         site.search || site.hash) throw Error("Invalid channel");
-    const channel = {slug:profile.owner+"/"+profile.repo, title:profile.title, site:site.href};
+    const channel = {slug:profile.owner+"/"+profile.repo, title:profile.title, site:site.href,listed:profile.listed===true};
     manifestCache.set(key,channel);
     return channel;
   }
@@ -76,6 +76,13 @@ const viewerLibrary = (() => {
       const key = videoKey(row);
       const old = rows.get(key) || {};
       const like = timestamp(Math.abs(row.liked)) * Math.sign(row.liked || 0);
+      if (channel.listed && like) {
+        if (data.sharedLikes) videoLikes.accept(slug,row,like,row.proof);
+        // Older players send live button changes through the existing library bridge.
+        else if (!data.full && Math.abs(like)>Math.abs(old.liked||0) && Math.abs(like)>Date.now()-60000) {
+          videoLikes.vote(slug,row,like);
+        }
+      }
       const watched = timestamp(row.watched);
       const latest = watched>=(old.watched || 0) ? row : old;
       rows.set(key,{
@@ -101,7 +108,8 @@ const viewerLibrary = (() => {
     const group = read(channel.slug.toLowerCase());
     if (!group) return;
     source.postMessage({kind:"mytube:restore",slug:connected.slug,cleared:group.cleared,
-      rows:group.rows.map(({id,type,liked,watched,time,duration})=>({id,type,liked,watched,time,duration}))},origin);
+      rows:group.rows.map(({id,type,liked,watched,time,duration})=>({id,type,liked,watched,time,duration,
+        proof:liked>0 ? videoLikes.proof(channel.slug,{id,type}) : null}))},origin);
   }
 
   function clearHistory() {
@@ -121,6 +129,7 @@ const viewerLibrary = (() => {
     const row = group?.rows.find(r=>videoKey(r)===videoKey(item));
     if (!row) return;
     row.liked = -Date.now();
+    if (group.listed || videoLikes.proof(slug,row)) videoLikes.vote(slug,row,row.liked);
     store(key,group);
     restore();
   }
@@ -153,6 +162,7 @@ const viewerLibrary = (() => {
   }
 
   window.addEventListener("message",receive);
+  window.addEventListener("votepending",()=>warn("Your like is saved here. Nexus will retry syncing when online."));
   window.addEventListener("storage",event=>{
     if (event.key && !event.key.startsWith(prefix)) return;
     restore();

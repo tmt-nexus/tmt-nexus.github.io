@@ -8,7 +8,9 @@
   <title>The MyTube Nexus</title>
   <link rel="icon" href="play.svg">
   <link rel="stylesheet" href="nexus.css">
+  <script src="likes.js" defer></script>
   <script src="activity.js" defer></script>
+  <script src="popular.js" defer></script>
   <script src="nexus.js" defer></script>
 </head>
 <body>
@@ -37,6 +39,7 @@
     </div>
     <div class="filters">
       <button data-filter="all" aria-pressed="true">All channels</button>
+      <button data-filter="popular" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 17 7-7 5 5 8-9m-7 0h7v7"/></svg>Popular channels</button>
       <button data-filter="saved" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
       <label class="order">
         <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h6"/></svg>
@@ -46,6 +49,7 @@
         <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>
       </button>
     </div>
+    <p id="popularInfo" hidden>Top 3 by total likes on public videos and Shorts.</p>
     <p id="libraryStatus" role="status" hidden></p>
     <div id="notice" role="status"></div>
     <section id="channels" aria-label="MyTube channels"></section>
@@ -59,6 +63,7 @@
   </main>
   <template id="card">
     <article>
+      <div class="score" hidden><strong></strong><span><svg viewBox="0 0 24 24"><path d="M7 10 12 3c1-1.8 4 0 3 3l-1 4h5q3 0 2 3l-2 6q-.5 2-3 2H7zM3 10h4v11H3z"/></svg><b></b></span></div>
       <a class="cover" tabindex="-1" aria-hidden="true"><img loading="lazy" alt=""></a>
       <div class="details">
         <img class="avatar" loading="lazy" alt="" width="88" height="88">

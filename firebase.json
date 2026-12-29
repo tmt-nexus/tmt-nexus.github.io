@@ -1,0 +1,9 @@
+{
+  "database": {"rules": "database.rules.json"},
+  "auth": {"providers": {"anonymous": true}},
+  "emulators": {
+    "database": {"port": 9097},
+    "auth": {"port": 9098},
+    "ui": {"enabled": false}
+  }
+}

@@ -25,7 +25,9 @@ async function discover() {
   }
   return [...unique.values()];
 }
-let filter = "all", pending = [], loading = false, failures = 0, fallback = false;
+let filter = new URLSearchParams(location.search).get("view")==="popular" ? "popular" : "all";
+let pending = [], loading = false, failures = 0, fallback = false;
+let popular = [], checking = false, popularNotice = "", directoryNotice = "", generation = 0;
 let saved = new Set();
 try {
   saved = new Set(JSON.parse(localStorage.getItem("mytube:saved-channels") || "[]"));
@@ -49,7 +51,7 @@ async function getJSON(url, limit, timeout=12000) {
   }
 }
 
-async function readChannel(slug) {
+async function readChannel(slug,store=true) {
   const base = raw + slug + "/HEAD/";
   const refresh = requested.toLowerCase()===slug.toLowerCase() ? "?check="+Date.now() : "";
   const profile = await getJSON(base+"mytube.json"+refresh,65536);
@@ -63,8 +65,11 @@ async function readChannel(slug) {
   try { link = new URL(site) } catch { return }
   if (link.protocol !== "https:" || link.username || link.password || link.search || link.hash) return;
   const id = slug.toLowerCase();
-  channels.set(id,{id,base,slug,owner,title,description,link,
-    search:[slug,name,title,description,"@"+owner,link.hostname].join(" ").toLowerCase()});
+  const channel = {id,base,slug,owner,title,description,link,
+    legacy:Array.isArray(profile.legacyReleases)?profile.legacyReleases:[],
+    search:[slug,name,title,description,"@"+owner,link.hostname].join(" ").toLowerCase()};
+  if (store) channels.set(id,channel);
+  return channel;
 }
 
 function pictures(card,channel) {
@@ -88,7 +93,7 @@ function pictures(card,channel) {
 const observer = new IntersectionObserver(entries=>{
   for (const entry of entries) if (entry.isIntersecting) {
     observer.unobserve(entry.target);
-    const channel = channels.get(entry.target.dataset.id);
+    const channel = channels.get(entry.target.dataset.id) || popular.find(c=>c.id===entry.target.dataset.id);
     if (channel) pictures(entry.target,channel);
   }
 },{rootMargin:"260px"});
@@ -97,6 +102,14 @@ function cardFor(channel) {
   const {title,link,slug,owner,id,description} = channel;
   const card = $("#card").content.firstElementChild.cloneNode(true);
   card.dataset.id = id;
+  if (channel.place) {
+    const score = card.querySelector(".score");
+    score.hidden = false;
+    score.dataset.place = channel.place;
+    score.querySelector("strong").textContent = (channel.tied ? "Tied " : "")+"#"+channel.place;
+    score.querySelector("b").textContent = channel.likes.toLocaleString()+(channel.likes===1?" like":" likes");
+    score.title = "Across "+channel.videoCount+" public upload"+(channel.videoCount===1?"":"s");
+  }
   for (const linkElement of card.querySelectorAll(".cover,h2 a,.visit")) linkElement.href = "library/?channel="+encodeURIComponent(slug);
   card.querySelector("h2 a").textContent = title;
   card.querySelector(".repo").href = "https://github.com/"+slug;
@@ -126,22 +139,54 @@ function cardFor(channel) {
 
 function render() {
   const query = $("#query").value.trim().toLowerCase();
-  const list = [...channels.values()].filter(c=>(filter==="all" || saved.has(c.id)) && c.search.includes(query));
+  const top = filter==="popular";
+  const list = (top ? popular : [...channels.values()]).filter(c=>(filter!=="saved" || saved.has(c.id)) && c.search.includes(query));
   const order = $("#sort").value;
-  if (order!=="recent") list.sort((a,b)=>(order==="alpha"?1:-1)*a.title.localeCompare(b.title));
-  else list.sort((a,b)=>ranking.get(a.slug)-ranking.get(b.slug));
+  if (!top && order!=="recent") list.sort((a,b)=>(order==="alpha"?1:-1)*a.title.localeCompare(b.title));
+  else if (!top) list.sort((a,b)=>ranking.get(a.slug)-ranking.get(b.slug));
+  $("h1").textContent = top ? "Popular channels" : "Discover channels";
+  $("#channels").classList.toggle("popular",top);
+  $("#popularInfo").hidden = !top;
+  $(".order").hidden = top;
+  $("#refresh").disabled = loading || (top && checking);
+  $("#more").hidden = top || loading || !pending.length;
+  for (const item of document.querySelectorAll("[data-filter]")) item.setAttribute("aria-pressed",item.dataset.filter===filter);
+  $("#notice").textContent = loading ? "Loading channels…" : top ? (checking ? "Counting likes…" : popularNotice) : directoryNotice;
   observer.disconnect();
   $("#channels").replaceChildren(...list.map(cardFor));
   $("#count").textContent = `${list.length} channel${list.length===1?"":"s"}`;
-  $("#empty").hidden = loading || !!list.length;
+  $("#empty").hidden = loading || !!list.length || (top && (checking || !!popularNotice));
   $("#empty").textContent = query ? "No matching channels." : filter==="saved" ?
-    "Bookmark a channel to save it on this device." : failures ? "Couldn’t load channels. Try Refresh." : "No channels are listed yet.";
+    "Bookmark a channel to save it on this device." : top ? "Channels with public videos will appear here." :
+    failures ? "Couldn’t load channels. Try Refresh." : "No channels are listed yet.";
 }
 
 let ranking = new Map();
+async function showPopular() {
+  const run = ++generation;
+  checking = true;
+  popularNotice = "";
+  render();
+  try {
+    const results = await popularChannels([...ranking.keys()]);
+    if (run!==generation) return;
+    popular = results.best;
+    if (results.unavailable || fallback) popularNotice = "Some channels could not be verified. Refresh to retry.";
+  } catch {
+    if (run!==generation) return;
+    popularNotice = popular.length ? "Showing the last ranking. Refresh to retry." : "Likes are temporarily unavailable. Refresh to retry.";
+  }
+  if (run===generation) {
+    checking = false;
+    render();
+  }
+}
 async function load(refresh) {
   if (loading) return;
   loading = true;
+  generation++;
+  checking = false;
+  render();
   $("#refresh").disabled = true;
   $("#more").hidden = $("#empty").hidden = true;
   $("#notice").textContent = "Loading channels…";
@@ -162,18 +207,26 @@ async function load(refresh) {
   await Promise.all(Array.from({length:6},next));
   loading = false;
   $("#refresh").disabled = false;
-  $("#notice").textContent = requested && !channels.has(requested.toLowerCase()) ?
+  directoryNotice = requested && !channels.has(requested.toLowerCase()) ?
     "Could not verify "+requested+". Check the repository name, enable listing in Channel setup, then publish again." :
     fallback || failures ? "Some channels may be unavailable. Try Refresh in a moment." :
     pending.length ? "Search and sorting apply to loaded channels." : "";
-  $("#more").hidden = !pending.length;
-  render();
+  if (filter==="popular") await showPopular();
+  else render();
 }
 for (const button of document.querySelectorAll("[data-filter]")) button.onclick = () => {
   filter = button.dataset.filter;
-  for (const item of document.querySelectorAll("[data-filter]")) item.setAttribute("aria-pressed",item===button);
-  render();
+  $("#query").value = "";
+  history.replaceState(null,"",filter==="popular" ? "?view=popular" : location.pathname);
+  if (filter==="popular" && !loading) showPopular();
+  else render();
 };
+window.addEventListener("pageshow",event=>{
+  if (event.persisted && filter==="popular" && !loading) showPopular();
+});
+document.addEventListener("visibilitychange",()=>{
+  if (!document.hidden && filter==="popular" && !loading && !checking) showPopular();
+});
 $("#query").oninput = render;
 $("#query").onkeydown = event=>{
   if (event.key!=="Enter" || loading) return;
@@ -182,6 +235,7 @@ $("#query").onkeydown = event=>{
   requested = slug;
   event.target.value = slug;
   filter = "all";
+  history.replaceState(null,"","?channel="+encodeURIComponent(slug));
   for (const item of document.querySelectorAll("[data-filter]")) item.setAttribute("aria-pressed",item.dataset.filter===filter);
   load(true);
 };
