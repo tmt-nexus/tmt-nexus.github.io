@@ -27,8 +27,10 @@ def route(request):
     if url.startswith(URL):
         request.fulfill(path=ROOT/(url[len(URL):] or "index.html"))
     elif url.endswith("/channels.json"):
-        request.fulfill(json=[owner+"/tv" for owner in profiles]+["bad/../repo","sam/tv"])
-    elif url.endswith("/mytube.json"):
+        request.fulfill(json=[owner+"/tv" for owner in profiles if owner!="sam" and owner!="newcreator"]+["bad/../repo","sam/tv"])
+    elif url.startswith("https://api.github.com/search/"):
+        request.fulfill(json={"items":[{"full_name":"sam/tv","topics":["mytube-channel"]}]})
+    elif url.split("?")[0].endswith("/mytube.json"):
         request.fulfill(json=profiles[url.split("/")[3]])
     elif url.endswith("/channel-art.json"):
         request.fulfill(json={"version":1,"images":{}})
@@ -80,6 +82,11 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelectorAll('article').length === 1")
     page.fill("#query","no match")
     assert page.locator("#empty").is_visible()
+    profiles["newcreator"]=make_profile("newcreator","tv","New Creator",listed=True)
+    page.fill("#query","https://github.com/newcreator/tv/")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[data-id='newcreator/tv']")
+    assert page.locator("article").count()==1
     assert not errors,errors
     print("Passed Nexus opt-in, identity checks, sorting, search, bookmarks, theme, refresh, keyboard and touch.")
     browser.close()

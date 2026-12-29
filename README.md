@@ -10,9 +10,9 @@ Nexus lists public, opted-in MyTube channels. Click **Visit channel** to watch t
 
 ## Get listed
 
-Open `setup_channel.py` in your MyTube copy, check **List my public channel on The MyTube Nexus** and publish. Uncheck and republish to leave. No pull request is required.
+Open `setup_channel.py` in your MyTube copy, check **List my public channel on The MyTube Nexus** and publish. Uncheck and republish to leave. Press Refresh to check live GitHub results. If GitHub search has not indexed the repo yet, paste its GitHub URL into Nexus search and press Enter to verify the profile directly. No pull request is required.
 
-The **Refresh The MyTube Nexus** workflow searches public repositories with the `mytube-channel` topic twice an hour. It saves up to 1,000 repository names. GitHub indexing and caches may delay changes. The browser checks the live `mytube.json` in each repository, verifies the owner, repository and opt-in, and loads the channel’s public artwork. Saved channels stay on the viewer’s device.
+The **Refresh The MyTube Nexus** workflow searches public repositories with the `mytube-channel` topic on a 15-minute schedule. It saves up to 1,000 repository names. GitHub indexing and caches may delay changes. The browser checks the live `mytube.json` in each repository, verifies the owner, repository and opt-in, and loads the channel’s public artwork. Saved channels stay on the viewer’s device.
 
 ## Development
 
