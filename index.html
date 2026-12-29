@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <meta name="description" content="Browse independent MyTube channels and save your favorites.">
+  <title>tmt_nexus.github.io · MyTube Nexus</title>
+  <link rel="icon" href="play.svg">
+  <link rel="stylesheet" href="nexus.css">
+  <script src="nexus.js" defer></script>
+</head>
+<body>
+  <header><div class="bar">
+    <a class="brand" href="./"><img src="play.svg" width="35" height="28" alt="">MyTube <span>Nexus</span></a>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="query" placeholder="Search channels" aria-label="Search channels" maxlength="150">
+      <kbd>/</kbd>
+    </label>
+    <div class="tools">
+      <button id="theme" class="round" title="Switch theme" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M20.9 14a9.1 9.1 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z"/></svg></button>
+      <button class="create" id="create"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>Create<span> a channel</span></button>
+    </div>
+  </div></header>
+  <main>
+    <h1>Discover channels</h1>
+    <div class="filters">
+      <button data-filter="all" aria-pressed="true">All channels</button>
+      <button data-filter="saved" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+      <label class="order">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h6"/></svg>
+        <select id="sort" aria-label="Sort channels"><option value="recent">Recently updated</option><option value="alpha">Name A–Z</option><option value="reverse">Name Z–A</option></select>
+      </label>
+      <button id="refresh" class="round" title="Refresh channels" aria-label="Refresh channels">
+        <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>
+      </button>
+    </div>
+    <div id="notice" role="status"></div>
+    <section id="channels" aria-label="MyTube channels"></section>
+    <p id="empty" hidden></p>
+    <button id="more" hidden>Load more channels</button>
+    <footer>
+      <span id="count" aria-live="polite"></span>
+      <button id="help">How to get listed</button>
+    </footer>
+    <noscript>Turn on JavaScript to discover MyTube channels.</noscript>
+  </main>
+  <template id="card">
+    <article>
+      <a class="cover" tabindex="-1" aria-hidden="true"><img loading="lazy" alt=""></a>
+      <div class="details">
+        <img class="avatar" loading="lazy" alt="" width="88" height="88">
+        <div class="info">
+          <h2><a></a></h2>
+          <div class="byline"><a class="repo"></a><span>·</span><span class="domain"></span></div>
+          <p></p>
+        </div>
+        <div class="actions">
+          <button class="save round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+          <a class="visit">Visit channel <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </div>
+      </div>
+    </article>
+  </template>
+  <dialog aria-labelledby="dialogTitle">
+    <form method="dialog"><button class="round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
+    <img src="play.svg" width="44" alt="">
+    <h2 id="dialogTitle">Create a MyTube channel</h2>
+    <p>Your channel lives in one public GitHub repository. Nexus lists channels and sends viewers directly to their websites.</p>
+    <ol>
+      <li>Use the MyTube template to create a public repository. Download your copy.</li>
+      <li>With Python 3.10 or newer, run <code>python setup_channel.py</code>. Choose your name, theme and website.</li>
+      <li>Check <strong>List my public channel on MyTube Nexus</strong> and publish. Your channel appears once GitHub indexes the topic.</li>
+    </ol>
+    <p>Uncheck the same option and publish again to leave the directory.</p>
+    <div class="actions">
+      <a class="visit" href="https://github.com/FIRECATCHER404/MyTube/generate">Use template ↗</a>
+      <a href="https://github.com/FIRECATCHER404/MyTube#readme">Setup guide</a>
+    </div>
+  </dialog>
+</body>
+</html>
