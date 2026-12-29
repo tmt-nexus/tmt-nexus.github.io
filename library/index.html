@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Your library · The MyTube Nexus</title>
+  <link rel="icon" href="../play.svg">
+  <link rel="stylesheet" href="../nexus.css">
+  <link rel="stylesheet" href="library.css">
+  <script src="../activity.js" defer></script>
+  <script src="library.js" defer></script>
+</head>
+<body>
+  <header><div class="bar">
+    <div class="identity">
+      <a class="brand" href="../"><img src="../play.svg" width="35" height="28" alt="">The MyTube <span>Nexus</span></a>
+      <a class="source" href="https://github.com/tmt-nexus/tmt-nexus.github.io" target="_blank" rel="noopener noreferrer">Source on GitHub &#8599;</a>
+    </div>
+    <a id="original" target="_blank" rel="noopener noreferrer" hidden></a>
+    <nav class="personal" aria-label="Your library">
+      <a href="?view=history" id="history">History</a>
+      <a href="?view=liked" id="liked">Liked videos</a>
+    </nav>
+  </div></header>
+  <p role="status" id="libraryStatus" hidden></p>
+  <main hidden>
+    <div class="headline">
+      <h1></h1>
+      <button id="clear">Clear history</button>
+    </div>
+    <div class="filters">
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="query" placeholder="Search videos and channels" aria-label="Search videos and channels">
+      </label>
+      <select id="filter" aria-label="Filter by channel"><option value="">All channels</option></select>
+    </div>
+    <section id="results" aria-label="Your videos"></section>
+    <p id="empty" hidden></p>
+    <footer><span id="count" aria-live="polite"></span><a href="../">Browse channels &#8594;</a></footer>
+    <p class="help">Your library stays in this browser. Watch through Nexus to save activity here automatically. For a channel you visited directly, open History or Liked videos from that channel to add its activity.</p>
+  </main>
+  <template id="video">
+    <article>
+      <a class="watch">
+        <div class="poster">
+          <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+          <img referrerpolicy="no-referrer" loading="lazy" alt="" hidden>
+          <span></span>
+          <i></i>
+        </div>
+        <h2></h2>
+      </a>
+      <div class="caption"><a class="creator"></a><button>Unlike</button></div>
+    </article>
+  </template>
+</body>
+</html>

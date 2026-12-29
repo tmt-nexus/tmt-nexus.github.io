@@ -1,4 +1,4 @@
-name: Refresh MyTube Nexus
+name: Refresh The MyTube Nexus
 on:
   schedule:
     - cron: "12,42 * * * *"

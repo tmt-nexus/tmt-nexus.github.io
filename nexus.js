@@ -76,10 +76,12 @@ function cardFor(channel) {
   const {title,link,slug,owner,id,description} = channel;
   const card = $("#card").content.firstElementChild.cloneNode(true);
   card.dataset.id = id;
-  for (const linkElement of card.querySelectorAll(".cover,h2 a,.visit")) linkElement.href = link.href;
+  for (const linkElement of card.querySelectorAll(".cover,h2 a,.visit")) linkElement.href = "library/?channel="+encodeURIComponent(slug);
   card.querySelector("h2 a").textContent = title;
   card.querySelector(".repo").href = "https://github.com/"+slug;
   card.querySelector(".repo").textContent = "@"+owner;
+  card.querySelector(".domain").href = link.href;
+  card.querySelector(".domain").title = "Open the original site";
   card.querySelector(".domain").textContent = link.hostname;
   card.querySelector("p").textContent = description;
   const button = card.querySelector("button");

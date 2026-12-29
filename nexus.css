@@ -17,7 +17,7 @@ header{border-bottom:1px solid var(--line)}
 .brand{font-size:23px;letter-spacing:-1.1px;font-weight:750;white-space:nowrap}
 .brand img{margin-right:8px}
 .brand span{font-weight:600;color:var(--sub);margin-left:6px}
-.search{flex:1;max-width:540px;gap:12px;border:1px solid var(--line);border-radius:24px;height:43px;padding:0 15px;color:var(--sub)}
+.search{flex:1;min-width:0;max-width:540px;gap:12px;border:1px solid var(--line);border-radius:24px;height:43px;padding:0 15px;color:var(--sub)}
 .search:focus-within{outline:1px solid #569cfa}
 .search input{flex:1;outline:0;color:var(--text);height:100%;padding:0}
 .search input::placeholder{color:var(--sub)}
@@ -98,3 +98,24 @@ code{background:var(--button);border-radius:5px;display:inline-block;padding:0 5
  .details{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.identity{display:grid;justify-items:start}
+.source{font-size:12px;font-weight:500;margin:1px 0 0 44px;color:var(--sub)}
+.source:hover,.domain:hover{text-decoration:underline;color:var(--text)}
+.headline,.personal,.personal a{display:flex;align-items:center}
+.headline{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.personal{gap:8px}
+.personal a{gap:7px;padding:9px 13px;border-radius:22px;background:var(--button);font-size:14px;font-weight:600}
+.personal a:hover{background:var(--hover)}
+.personal a[aria-current]{background:var(--text);color:var(--bg)}
+.personal svg{width:18px;height:18px}
+@media(max-width:760px){
+ .source{margin-left:35px}
+ .brand{font-size:19px}
+ .headline{gap:16px}
+ .personal a{font-size:13px;padding:9px 12px}
+}
+@media(max-width:380px){
+ .brand{font-size:16px}.brand span{font-size:16px;margin-left:4px}
+ .bar{padding-inline:12px;gap:8px}
+ .tools .round{width:32px}.create svg{display:none}
+}

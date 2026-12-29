@@ -51,7 +51,10 @@ with sync_playwright() as pw:
     assert page.locator("h2 a").first.inner_text()=="Sam's MyTube"
     page.wait_for_function("document.querySelector('article .cover img').naturalWidth > 0")
     page.select_option("#sort","alpha")
-    assert page.locator(".visit").first.get_attribute("href")=="https://alex.test/films/"
+    assert page.locator(".domain").first.get_attribute("href")=="https://alex.test/films/"
+    assert page.locator(".visit").first.get_attribute("href")=="library/?channel=alex%2Ftv"
+    assert page.title()=="The MyTube Nexus"
+    assert page.locator(".source").get_attribute("href")=="https://github.com/tmt-nexus/tmt-nexus.github.io"
     page.keyboard.press("/")
     page.keyboard.type("walks")
     assert page.locator("article").count()==1
