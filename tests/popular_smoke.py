@@ -63,6 +63,7 @@ with sync_playwright() as pw:
     page.locator("[data-filter=popular]").tap()
     expect(page.locator(".score b")).to_have_text(["12 likes","11 likes","9 likes"])
     expect(page.locator("article h2")).to_have_text(["Zed's MyTube","Cal's MyTube","Amy's MyTube"])
+    expect(page.locator(".visit").first).to_have_attribute("href","https://zed.github.io/tv/")
     assert not page.locator("#sort").is_visible() and not page.locator("#more").is_visible()
     page.fill("#query","amy")
     expect(page.locator(".score strong")).to_have_text("#3")

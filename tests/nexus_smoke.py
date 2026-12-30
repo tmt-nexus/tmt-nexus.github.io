@@ -54,7 +54,8 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('article .cover img').naturalWidth > 0")
     page.select_option("#sort","alpha")
     assert page.locator(".domain").first.get_attribute("href")=="https://alex.test/films/"
-    assert page.locator(".visit").first.get_attribute("href")=="library/?channel=alex%2Ftv"
+    for selector in (".cover",".profile-link","h2 a",".domain",".visit"):
+        assert page.locator(selector).first.get_attribute("href")=="https://alex.test/films/"
     assert page.title()=="The MyTube Nexus"
     assert page.locator(".source").get_attribute("href")=="https://github.com/tmt-nexus/tmt-nexus.github.io"
     page.keyboard.press("/")
@@ -66,6 +67,7 @@ with sync_playwright() as pw:
     page.locator("[data-filter=saved]").tap()
     page.wait_for_selector("article")
     assert page.locator("article").count()==1 and page.locator("html.light").count()
+    assert page.locator("article .visit").get_attribute("href")=="https://alex.test/films/"
     page.locator(".save").tap()
     assert page.locator("#empty").is_visible()
     page.locator("[data-filter=all]").tap()

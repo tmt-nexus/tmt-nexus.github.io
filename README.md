@@ -2,7 +2,7 @@
 
 [**Browse channels**](https://tmt-nexus.github.io/) · [Create a MyTube channel](https://github.com/FIRECATCHER404/MyTube#readme)
 
-Nexus lists public, opted-in MyTube channels. Click **Visit channel** to watch the creator site in Nexus. Select the website address to open it directly. Each channel has its own GitHub repository.
+Nexus lists public, opted-in MyTube channels. Select a banner, avatar, channel name or **Visit channel** to go directly to the creator’s website. History and Liked videos link to the original player with your saved playback position. Each channel has its own GitHub repository.
 
 ## Popular channels
 

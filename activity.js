@@ -1,16 +1,24 @@
 "use strict";
-// Viewer activity lives in first-party storage. Never send a creator another
-// channel's records, and never accept identifiers inferred from an iframe URL.
+// Sync only with the channel that opened this Nexus tab, after verifying its origin.
 const viewerLibrary = (() => {
   const prefix = "mytube:library:1:";
   const valid = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i;
   const manifestCache = new Map();
   const sender = window.opener;
-  let host, hosted, connected, queue = Promise.resolve();
+  let connected, queue = Promise.resolve();
 
   function warn(message) {
     const notice = document.querySelector("#libraryStatus");
     if (notice) { notice.hidden = false; notice.textContent = message }
+  }
+
+  function channelSite(value) {
+    try {
+      const site = new URL(value);
+      if (site.protocol==="https:" && site.origin!==location.origin && !site.username &&
+          !site.password && !site.search && !site.hash) return site.href;
+    } catch {}
+    return null;
   }
 
   async function manifest(slug) {
@@ -21,13 +29,11 @@ const viewerLibrary = (() => {
       {credentials:"omit",signal:AbortSignal.timeout(12000)});
     if (!response.ok || Number(response.headers.get("Content-Length"))>65536) throw Error("Profile unavailable");
     const profile = await response.json();
-    const site = new URL(profile.site);
+    const site = channelSite(profile.site);
     if (profile.platform!=="MyTube" || profile.version!==1 ||
         (profile.owner+"/"+profile.repo).toLowerCase()!==key ||
-        typeof profile.title!=="string" || profile.title.length>70 ||
-        site.protocol!=="https:" || site.origin===location.origin || site.username || site.password ||
-        site.search || site.hash) throw Error("Invalid channel");
-    const channel = {slug:profile.owner+"/"+profile.repo, title:profile.title, site:site.href,listed:profile.listed===true};
+        typeof profile.title!=="string" || profile.title.length>70 || !site) throw Error("Invalid channel");
+    const channel = {slug:profile.owner+"/"+profile.repo, title:profile.title, site,listed:profile.listed===true};
     manifestCache.set(key,channel);
     return channel;
   }
@@ -45,7 +51,7 @@ const viewerLibrary = (() => {
   function channels() {
     try {
       return Object.keys(localStorage).filter(k=>k.startsWith(prefix) && valid.test(k.slice(prefix.length)))
-        .map(k=>read(k.slice(prefix.length))).filter(c=>Array.isArray(c?.rows));
+        .map(k=>read(k.slice(prefix.length))).filter(c=>Array.isArray(c?.rows) && channelSite(c.site));
     } catch { warn("Storage is unavailable on this browser."); return [] }
   }
 
@@ -136,20 +142,8 @@ const viewerLibrary = (() => {
 
   function receive(event) {
     const {source,origin,data} = event;
-    if (!source || !data || origin==="null" || typeof data.kind!=="string") return;
+    if (!source || source!==sender || !data || origin==="null" || typeof data.kind!=="string") return;
     if (typeof data.slug!=="string") return;
-    const inFrame = !!host && source===host.contentWindow;
-    if (!inFrame && source!==sender) return;
-    if (inFrame && (origin!==new URL(hosted.site).origin ||
-        data.slug.toLowerCase()!==hosted.slug.toLowerCase())) return;
-    if (data.kind==="mytube:ready" && inFrame) {
-      source.postMessage({kind:"mytube:connect"},origin);
-      return;
-    }
-    if (data.kind==="mytube:open" && inFrame && ["directory","liked","history"].includes(data.view)) {
-      queue.then(()=>location.assign(data.view==="directory" ? "/" : "/library/?view="+data.view));
-      return;
-    }
     if (data.kind!=="mytube:activity" || !Array.isArray(data.rows)) return;
     queue = queue.then(async()=>{
       const channel = await manifest(data.slug);
@@ -174,7 +168,5 @@ const viewerLibrary = (() => {
     sender.postMessage({kind:"mytube:connect"},"*");
     window.opener = null;
   }
-  return {manifest,channels,clearHistory,unlike,
-    attach(frame,channel) { host = frame; hosted = channel }
-  };
+  return {manifest,channels,clearHistory,unlike};
 })();

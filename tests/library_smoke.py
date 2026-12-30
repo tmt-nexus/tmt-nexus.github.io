@@ -94,19 +94,31 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert not urlsplit(page.url).fragment
     page.locator(".brand").click()
     assert not page.locator("video").count()
+    directory = page.url
     page.locator("article[data-id='jo/films'] .visit").click()
-    frame = page.frame_locator("iframe")
-    expect(frame.locator(".channel h1")).to_have_text("Jo's MyTube")
-    expect(frame.locator(".brand rect")).to_have_css("fill","rgb(21, 184, 83)")
-    play_and_like(frame)
-    frame.locator("#menu").click()
-    frame.locator("[data-nexus=liked]").click()
+    expect(page).to_have_url(profiles["jo"]["site"])
+    expect(page.locator(".channel h1")).to_have_text("Jo's MyTube")
+    expect(page.locator(".brand rect")).to_have_css("fill","rgb(21, 184, 83)")
+    assert page.evaluate("window.top===window") and not page.locator("iframe").count()
+    page.go_back()
+    expect(page).to_have_url(directory)
+    page.locator("article[data-id='jo/films'] .cover").tap()
+    expect(page).to_have_url(profiles["jo"]["site"])
+    play_and_like(page)
+    page.locator("video").evaluate("v=>v.currentTime=5")
+    page.wait_for_function("document.querySelector('video').currentTime>=5")
+    page.locator("#menu").click()
+    jo=page
+    with ctx.expect_page() as opened:
+        jo.locator("[data-nexus=liked]").click()
+    page=opened.value
     expect(page.locator(".watch")).to_have_count(2)
     expect(page.locator(".creator").first).to_have_text("Jo's MyTube")
-    page.reload()
-    expect(page.locator(".watch")).to_have_count(2)
+    expect(page.locator(".creator").first).to_have_attribute("href",profiles["jo"]["site"])
+    expect(page.locator(".watch").first).to_have_attribute("href",profiles["jo"]["site"]+"?video=clip&play=1&t=5")
     page.select_option("#filter","alex/films")
     expect(page.locator(".watch")).to_have_count(1)
+    expect(page.locator(".watch")).to_have_attribute("href",profiles["alex"]["site"]+"?video=clip&play=1")
     page.select_option("#filter","")
     page.fill("#query","jo")
     expect(page.locator("h2")).to_have_text("jo clip")
@@ -116,18 +128,21 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
     page.locator(".caption button").first.tap()
     expect(page.locator(".watch")).to_have_count(1)
+    expect(jo.locator("[data-like=clip]")).to_have_attribute("aria-pressed","false")
     if emulate:
         page.wait_for_function("""async () => {
           const totals = await videoLikes.totals();
           return totals['jo!films']['video:clip']===0 && totals['alex!films']['video:clip']===1;
         }""",polling=250)
     page.locator("#history").click()
+    page.reload()
     expect(page.locator(".watch")).to_have_count(2)
-    page.locator(".watch").first.click()
-    expect(frame.locator("[data-like=clip]")).to_have_attribute("aria-pressed","false")
-    frame.locator("video").first.evaluate("v=>v.pause()")
-    frame.locator("#menu").click()
-    frame.locator("[data-nexus=history]").click()
+    page.locator(".watch").filter(has_text="jo clip").click()
+    expect(page).to_have_url(profiles["jo"]["site"]+"?video=clip&play=1&t=5")
+    expect(page.locator("[data-like=clip]")).to_have_attribute("aria-pressed","false")
+    page.wait_for_function("document.querySelector('video')?.currentTime>=5")
+    page.go_back()
+    expect(page.locator(".watch")).to_have_count(2)
     page.once("dialog",lambda dialog:dialog.accept())
     page.locator("#clear").click()
     expect(page.locator("#empty")).to_be_visible()
@@ -138,7 +153,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.wait_for_function("async()=> (await videoLikes.totals())['alex!films']['video:clip']===0",polling=250)
         page.wait_for_function("""() => !Object.keys(localStorage).some(k=>
             k.startsWith('mytube:vote:1:') && JSON.parse(localStorage.getItem(k)).dirty)""")
-        print("Passed independent public counters and removing both direct and framed votes from the library.")
+        print("Passed independent public counters and removing both direct votes from the library.")
+    for suffix,target in [("", ""),("#short=clip&t=5&play=1","?short=clip&t=5&play=1"),("#video=clip&play=1","?video=clip&play=1")]:
+        page.goto(NEXUS+"library/?channel=alex%2Ffilms"+suffix)
+        expect(page).to_have_url(profiles["alex"]["site"]+target)
+        assert page.evaluate("window.top===window")
+    page.goto(NEXUS+"library/?channel=invalid")
+    expect(page.locator("#libraryStatus")).to_be_visible()
+    assert not page.locator("iframe").count()
     assert not errors,errors
     print("Passed direct import, cross-site playback, two channels with one video ID, filtering, persistence, unlike and history clearing.")
     ctx.unroute_all(behavior="wait")

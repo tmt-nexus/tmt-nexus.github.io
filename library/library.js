@@ -6,25 +6,16 @@ const liked = params.get("view")==="liked";
 
 try { document.documentElement.classList.toggle("light",localStorage.getItem("mytube:nexus-theme")==="light") } catch {}
 
-async function visit() {
-  document.body.classList.add("viewer");
+// Keep old Nexus bookmarks working without putting a second page around the player.
+async function redirectBookmark() {
   const channel = await viewerLibrary.manifest(slug);
-  document.title = channel.title+" · The MyTube Nexus";
   const url = new URL(channel.site);
   const watch = new URLSearchParams(location.hash.slice(1));
-  for (const key of ["video","short","t","play"]) if (watch.has(key)) url.searchParams.set(key,watch.get(key));
-  const original = $("#original");
-  original.href = url.href;
-  original.textContent = url.hostname+" ↗";
-  original.title = "Open original channel site";
-  original.hidden = false;
-  const frame = document.createElement("iframe");
-  frame.title = channel.title;
-  frame.allow = "autoplay; fullscreen; picture-in-picture; clipboard-write";
-  frame.setAttribute("sandbox","allow-forms allow-popups allow-popups-to-escape-sandbox allow-scripts allow-same-origin allow-downloads allow-modals allow-presentation");
-  frame.src = url.href;
-  viewerLibrary.attach(frame,channel);
-  document.body.append(frame);
+  for (const key of ["video","short","t","play"]) {
+    const value=watch.get(key) ?? params.get(key);
+    if (value!==null) url.searchParams.set(key,value);
+  }
+  location.replace(url.href);
 }
 
 function duration(t) {
@@ -35,14 +26,15 @@ function duration(t) {
 
 function card({group,row}) {
   const article = $("#video").content.firstElementChild.cloneNode(true);
-  const channel = "?channel="+encodeURIComponent(group.slug);
-  const watch = new URLSearchParams({[row.type]:row.id,play:"1"});
-  if (row.time>3 && row.time<row.duration-2) watch.set("t",Math.floor(row.time));
-  article.querySelector(".watch").href = channel+"#"+watch;
+  const watch = new URL(group.site);
+  watch.searchParams.set(row.type,row.id);
+  watch.searchParams.set("play","1");
+  if (row.time>3 && row.time<row.duration-2) watch.searchParams.set("t",Math.floor(row.time));
+  article.querySelector(".watch").href = watch.href;
   article.querySelector("h2").textContent = row.title;
   const creator = article.querySelector(".creator");
   creator.textContent = group.title;
-  creator.href = channel;
+  creator.href = group.site;
   creator.title = group.slug;
   const img = article.querySelector("img");
   if (row.thumbnail) {
@@ -90,7 +82,7 @@ function render() {
 }
 
 if (slug) {
-  visit().catch(()=>{
+  redirectBookmark().catch(()=>{
     $("#libraryStatus").hidden = false;
     $("#libraryStatus").textContent = "This channel couldn’t be opened. Check its profile or return to the directory.";
   });

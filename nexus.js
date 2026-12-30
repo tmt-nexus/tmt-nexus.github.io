@@ -110,12 +110,11 @@ function cardFor(channel) {
     score.querySelector("b").textContent = channel.likes.toLocaleString()+(channel.likes===1?" like":" likes");
     score.title = "Across "+channel.videoCount+" public upload"+(channel.videoCount===1?"":"s");
   }
-  for (const linkElement of card.querySelectorAll(".cover,h2 a,.visit")) linkElement.href = "library/?channel="+encodeURIComponent(slug);
+  for (const linkElement of card.querySelectorAll(".cover,.profile-link,h2 a,.visit,.domain")) linkElement.href = link.href;
   card.querySelector("h2 a").textContent = title;
   card.querySelector(".repo").href = "https://github.com/"+slug;
   card.querySelector(".repo").textContent = "@"+owner;
-  card.querySelector(".domain").href = link.href;
-  card.querySelector(".domain").title = "Open the original site";
+  card.querySelector(".domain").title = "Open channel website";
   card.querySelector(".domain").textContent = link.hostname;
   card.querySelector("p").textContent = description;
   const button = card.querySelector("button");
