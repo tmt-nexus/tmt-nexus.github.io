@@ -30,4 +30,8 @@ Run `python tests/library_smoke.py ../MyTube` with a local MyTube checkout, Chro
 
 Run `python tests/popular_smoke.py` for a directory with more than 24 test channels. To exercise the database rules, run `firebase emulators:start --project demo-mytube --only auth,database` in this directory. Then run `python tests/likes_rules.py` and `python tests/library_smoke.py ../MyTube --likes`. These tests use local emulators.
 
-The shared backend uses the `tmt-nexus-likes` Firebase project. The web key in `likes.js` is a client identifier. Authentication and `database.rules.json` enforce each atomic counter and receipt change. Keep the copy of `likes.js` in the MyTube template's `assets` folder in sync. Creators do not need to deploy their own database.
+### Voting service
+
+Only the service maintainer deploys `hosting/` using `firebase deploy --only hosting --project tmt-nexus-likes`. For sign-in or refresh, the client opens a temporary hidden frame at the fixed Firebase origin and gives it a private message port. The frame reads [Firebase Hosting's public web configuration](https://firebase.google.com/docs/hosting/reserved-urls) at runtime. It returns only that viewer's anonymous session. No shared API key belongs in this repository, the channel template or generated HTML.
+
+The [Firebase web identifier](https://firebase.google.com/docs/projects/api-keys) is visible in browser network tools. Keep its API restrictions limited to Identity Toolkit and Token Service. Authentication and `database.rules.json` enforce each counter and receipt change. Never publish service account keys or deployment credentials. Keep `likes.js` identical to `assets/likes.js` in the MyTube template.

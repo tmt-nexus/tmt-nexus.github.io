@@ -32,7 +32,14 @@ def feed(key):
 def serve(route):
     raw = route.request.url
     url = urlsplit(raw)
-    if emulate and url.hostname=="identitytoolkit.googleapis.com":
+    if emulate and url.hostname=="tmt-nexus-likes.web.app":
+        if url.path=="/__/firebase/init.json":
+            route.fulfill(json={"projectId":"tmt-nexus-likes","apiKey":"demo"})
+        else:
+            assert url.path in ("/session.html","/session.js")
+            route.fulfill(path=ROOT/"hosting"/url.path[1:])
+    elif emulate and url.hostname=="identitytoolkit.googleapis.com":
+        assert urlsplit(route.request.frame.url).hostname=="tmt-nexus-likes.web.app"
         response=route.fetch(url="http://127.0.0.1:9098/identitytoolkit.googleapis.com"+url.path+"?key=demo")
         route.fulfill(response=response)
     elif emulate and url.hostname=="tmt-nexus-likes-default-rtdb.firebaseio.com":
